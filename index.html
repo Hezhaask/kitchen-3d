@@ -93,7 +93,7 @@ function act(g,u,kind,set,parent){const a={g,u,kind,set,v:0,to:0,parent};g.userD
 function doors(u,G,x,y,w,h,d,n,glass,right){const dw=w/n;for(let i=0;i<n;i++){const rt=n>1?i==1:right,g=grp(G,rt?x+w:x,y,d),s=rt?-1:1,a=rt?-dw+E:E,b=rt?-E:dw-E;
  if(glass){const f=.04;bx(g,'wal',a,E,-.02,a+f,h-E,0);bx(g,'wal',b-f,E,-.02,b,h-E,0);bx(g,'wal',a+f,E,-.02,b-f,E+f,0);bx(g,'wal',a+f,h-E-f,-.02,b-f,h-E,0);bx(g,'gl',a+f,E+f,-.012,b-f,h-E-f,-.008)}else{bx(g,'fr',a,E,-.02,b,h-E,0);bx(g,'dk',a-E,.0002,-.009,b+E,h-.0002,-.002)}
  flush(g);u.doors.push(act(g,u,'door',v=>g.rotation.y=-s*v*1.54));
- const hn=h>2?5:2;for(let k=0;k<hn;k++){const yy=y+.09+k*(h-.18)/(hn-1);const hx=rt?x+w-T:x+T;bx(G,'st',Math.min(hx,hx-s*-.012),yy-.02,d-.075,Math.max(hx,hx+s*.012),yy+.02,d-.024)}}}
+ const hn=h>2?5:h>1.2?3:2;for(let k=0;k<hn;k++){const yy=y+.09+k*(h-.18)/(hn-1);const hx=rt?x+w-T:x+T;bx(G,'st',Math.min(hx,hx-s*-.012),yy-.02,d-.075,Math.max(hx,hx+s*.012),yy+.02,d-.024)}}}
 function slide(u,G,x,y,z,len,dist,build,parent){const g=grp(G,x,y,z);build(g);flush(g);return act(g,u,'drawer',v=>g.position.z=z+v*dist,parent)}
 function tray(g,w,h,L,mt='oin'){bx(g,mt,0,0,-L,w,.012,0);bx(g,mt,0,0,-L,.013,h,0);bx(g,mt,w-.013,0,-L,w,h,0);bx(g,mt,0,0,-L,w,h,-L+.013);bx(g,mt,0,0,-.013,w,h,0)}
 function carc(G,mt,x,y,w,h,d){bx(G,mt,x,y,.0,x+T,y+h,d);bx(G,mt,x+w-T,y,0,x+w,y+h,d);bx(G,mt,x+T,y,0,x+w-T,y+T,d);bx(G,mt,x+T,y+h-T,0,x+w-T,y+h,d);bx(G,mt,x+T,y+T,.01,x+w-T,y+h-T,.018)}
@@ -103,6 +103,8 @@ function glowFlush(u,G){if(!u.gl)return;const p=[],t=[],ix=[];const q=(a,b,c,d)=
 function shelves(u,G,x,y,w,h,d,n,list,mt){const c=(h-2*T-n*T)/(n+1);for(let i=0;i<=n;i++){const b=y+T+i*(c+T),a0=x+T,a1=x+w-T,z1=d-.045;if(i<n)bx(G,mt,a0,b+c,.018,a1,b+c+T,z1);glow(u,G,a0,a1,b,b+c,.018,z1);C[list[i%list.length]](G,a0+.02,a1-.02,b,.02,z1)}}
 function unit(F,id,n,x,y,w,h,d,o){const u={id,n,x,y,w,h,d,F,doors:[],lit:o.glass,dim:o.dim||`${Math.round(w*1000)} × ${Math.round(h*1000)} × ${Math.round(d*1000)}`};units.push(u);const G=u.G=grp(F);G.userData.unit=u;o.build(u,G);flush(G);glowFlush(u,G);return u}
 const tall=(F,id,n,x,y,w,h,d,s,list)=>unit(F,id,n,x,y,w,h,d,{glass:true,build(u,G){carc(G,'win',x,y,w,h,d-.021);shelves(u,G,x,y,w,h,d-.021,s,list,'win');doors(u,G,x,y,w,h,d,2,true)}});
+/* tall glass cabinet in two parts, walnut rail between them level with the worktop */
+const split=(id,n,x,w,s,lo,up)=>{tall(FA,id+' خوارەوە',n,x,.1,w,.76,.6,1,lo);tall(FA,id+' سەرەوە',n,x,.9,w,1.5,.6,s,up);const g=grp(FA);bx(g,'wal',x,.86,0,x+w,.9,.6);flush(g)};
 const upper=(id,n,x,rack)=>unit(FA,id,n,x,1.5,.93,.9,.35,{build(u,G){carc(G,'oin',x,1.5,.93,.9,.329);shelves(u,G,x,1.5,.93,.9,.329,2,rack?['rack','glass','plate']:id=='A5'?['glass','plate','jar']:['plate','glass','jar'],'oin');doors(u,G,x,1.5,.93,.9,.35,2);bx(G,'fr',x,1.496,0,x+.93,1.5,.35)}});
 const Y0=.1,H=.76;
 function base(F,id,n,x,kind){return unit(F,id,n,x,Y0,.9,H,.6,{dim:'900 × 760 × 580',build(u,G){const w=.9,d=.579,a=x+T,b=x+w-T,top=Y0+H;
@@ -116,10 +118,10 @@ function base(F,id,n,x,kind){return unit(F,id,n,x,Y0,.9,H,.6,{dim:'900 × 760 ×
  if(kind=='sink'){put(G,'st',cy(.032,.05,20),x+.45,.63,.3);const cv=new THREE.CatmullRomCurve3([[.45,.62,.3],[.45,.5,.3],[.47,.455,.29],[.52,.455,.26],[.54,.5,.23],[.56,.53,.18],[.56,.53,.02]].map(p=>new V3(x+p[0],p[1],p[2])));put(G,'wh',new THREE.TubeGeometry(cv,40,.02,12));
   u.inn=[slide(u,G,x+.05,lo+.004,z1,.45,.38,g=>{bx(g,'st',0,0,-.4,.36,.01,0);for(const[X,k]of[[.01,'dk'],[.19,'grn']]){bx(g,k,X,.01,-.36,X+.16,.33,-.02);bx(g,'dk',X-.004,.33,-.365,X+.164,.35,-.015)}},u)]}
  glow(u,G,a,b,lo,e-.004,.018,z1);doors(u,G,x,Y0,w,H-.19,.6,2)}})}
-tall(FA,'A1','ڤیترینی گەورە',0,.1,.9,2.3,.6,5,['plate','wine','plate','glass','plate','wine']);
+split('A1','ڤیترینی گەورە',0,.9,3,['plate','wine'],['plate','glass','plate','wine']);
 base(FA,'A2','زەمینی، چەکمەجەی ناوەکی',.945,'draw');base(FA,'A3','زەمینی سینک',1.845,'sink');base(FA,'A4','زەمینی، ڕەفەدار',2.745,'base');
 upper('A5','دولابی سەرەوە',.9);upper('A6','سەرەوەی سینک، ئاوکێشی قاپ',1.83,true);upper('A7','دولابی سەرەوە',2.76);
-tall(FA,'A8','ڤیترینی دووەم',3.69,.1,.8,2.3,.6,6,['plate','glass','wine','plate','glass','jar','wine']);
+split('A8','ڤیترینی دووەم',3.69,.8,4,['plate','glass'],['wine','plate','glass','jar','wine']);
 base(FB,'B1','زەمینی، لای قاوە',1.095,'base');base(FB,'B2','زەمینی، لای قاوە',1.995,'base');
 tall(FB,'B3','ڤیترینی سەرەوە',1.05,1.5,.945,.9,.35,2,['jar','glass','wine']);tall(FB,'B4','ڤیترینی سەرەوە',1.995,1.5,.945,.9,.35,2,['wine','plate','glass']);
 unit(FB,'B5','کۆگای بەرز',2.94,.1,.6,2.3,.6,{build(u,G){const x=2.94,y=.1,w=.6,h=2.3,d=.579;carc(G,'oin',x,y,w,h,d);const a=x+T,b=x+w-T,m0=y+T+1.5;bx(G,'oin',a,m0,.018,b,m0+T,d-.03);const c=(y+h-T-m0-2*T)/2;bx(G,'oin',a,m0+T+c,.018,b,m0+2*T+c,d-.03);C.pot(G,a+.02,b-.02,m0+T,.02,d-.04,.18);C.plate(G,a+.02,b-.02,m0+2*T+c,.02,d-.04);
@@ -196,7 +198,7 @@ addEventListener('keydown',e=>{if(e.target.tagName=='BUTTON'&&e.key==' ')return;
 const J=$('joy'),Jd=J.firstElementChild;const jm=e=>{const r=J.getBoundingClientRect();let a=(e.clientX-r.left-r.width/2)/34,b=(e.clientY-r.top-r.height/2)/34;const l=Math.hypot(a,b);if(l>1){a/=l;b/=l}joy.x=a;joy.y=-b;Jd.style.transform=`translate(${a*26}px,${b*26}px)`;dirty=2};J.onpointerdown=e=>{J.setPointerCapture(e.pointerId);jm(e)};J.onpointermove=e=>{if(J.hasPointerCapture(e.pointerId))jm(e)};J.onpointerup=J.onpointercancel=()=>{joy.x=joy.y=0;Jd.style.transform=''};
 function step(r,f){fly=null;pos.x+=Math.cos(yaw)*r-Math.sin(yaw)*f;pos.z+=-Math.sin(yaw)*r-Math.cos(yaw)*f;clampP(pos);dirty=2}
 const by=i=>units.find(u=>u.id==i),pic=[new V3(.75,1.6,4.5),new V3(3.35,1.05,.7)];
-[['هەموو ژوورەکە',()=>flyTo(...pic)],['سینک',()=>flyTo(new V3(2.3,1.5,2.9),new V3(2.3,1.15,.3))],['لای قاوە',()=>flyTo(new V3(2.9,1.5,2.05),new V3(5.3,1.2,2.05))],['ڤیترینی گەورە',()=>face(by('A1'))],['گۆشە',()=>face(by('C1'))],['کۆگای بەرز',()=>face(by('B5'))]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;$('top').append(b)});
+[['هەموو ژوورەکە',()=>flyTo(...pic)],['سینک',()=>flyTo(new V3(2.3,1.5,2.9),new V3(2.3,1.15,.3))],['لای قاوە',()=>flyTo(new V3(2.9,1.5,2.05),new V3(5.3,1.2,2.05))],['ڤیترینی گەورە',()=>flyTo(new V3(.75,1.45,innerWidth<innerHeight?3.9:3.2),new V3(.45,1.25,.3))],['گۆشە',()=>face(by('C1'))],['کۆگای بەرز',()=>face(by('B5'))]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;$('top').append(b)});
 $('all').onclick=()=>{units.forEach(u=>setU(u,1));flyTo(...pic)};$('none').onclick=()=>{acts.forEach(a=>a.to=0);dirty=2};
 $('go').onclick=()=>{audio();document.body.classList.add('in');wake();roomDoor.to=1;dirty=2;cv.focus();setTimeout(()=>{flyTo(new V3(1.22,1.6,4.7),new V3(1.6,1.4,1),still?0:2.2);setTimeout(()=>{inside=true;flyTo(...pic,1.8)},still?60:2250)},still?0:650)};
 /* ---------- sound, made in code ---------- */
