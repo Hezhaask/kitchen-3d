@@ -17,6 +17,12 @@ button:focus-visible{outline:3px solid #7a4a2b;outline-offset:2px}
 #joy{position:fixed;bottom:18px;left:16px;width:112px;height:112px;border-radius:50%;background:#fffdf966;border:2px solid #fffdf9;touch-action:none}
 #joy i{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:#2a1d14}
 @media(max-width:560px){#bot{flex-direction:column}#info{bottom:128px;max-width:56vw}}
+#top button,#bot button{position:relative;font-size:12.5px;min-height:32px;padding:4px 11px;background:#fffdf98c;box-shadow:none;border:1px solid #fffdf9a6;text-shadow:0 0 5px #fffdf9,0 0 2px #fffdf9}
+#top button::after,#bot button::after{content:"";position:absolute;inset:-6px -3px}
+#top{gap:6px;padding-block:7px 10px}#bot{gap:6px}#info{font-size:12.5px;padding:5px 11px;background:#2a1d14a6;bottom:58px}#info b{font-size:13.5px}
+#joy{width:92px;height:92px;background:#fffdf938;border-color:#fffdf98c}#joy i{left:26px;top:26px;width:36px;height:36px;background:#2a1d1499}
+.ui{transition:opacity .45s}.quiet .ui{opacity:0;pointer-events:none}.quiet .ui *{pointer-events:none}
+@media(max-width:560px){#bot{gap:12px}#info{bottom:148px;max-width:60vw}}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:24px 20px 8vh;gap:12px;background:linear-gradient(#0000 40%,#1c120be6)}
 #start h1{margin:0;color:#fff;font-size:clamp(28px,6vw,44px);line-height:1.35}#start p{margin:0;color:#fff;max-width:46ch}
 #start button{font-size:19px;padding:12px 34px;background:#7a4a2b;color:#fff}
@@ -25,7 +31,7 @@ button:focus-visible{outline:3px solid #7a4a2b;outline-offset:2px}
 <canvas id="c" tabindex="0" aria-label="ژووری مطبەخ بە سێ ڕەهەند"></canvas>
 <div id="top" class="ui"></div>
 <div id="info" class="ui" role="status"><b>دەست لە دەرگایەک بدە</b>دەکرێتەوە و دەچیتە بەردەمی.</div>
-<div id="bot" class="ui"><button id="all">هەمووی بکەرەوە</button><button id="none">هەمووی دابخە</button></div>
+<div id="bot" class="ui"><button id="all">هەمووی بکەرەوە</button><button id="none">هەمووی دابخە</button><button id="snd" aria-pressed="true">دەنگ: کراوە</button></div>
 <div id="joy" class="ui" aria-hidden="true"><i></i></div>
 <div id="start"><h1>مطبەخەکەت</h1><p id="msg">بۆ سەیرکردن ڕایبکێشە. بۆ ڕۆیشتن بازنەکە بەکاربهێنە یان دەست لە زەوی بدە. بۆ کردنەوە دەست لە دەرگا و چەکمەجەکان بدە.</p><button id="go" disabled>ئامادە دەکرێت…</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -178,7 +184,7 @@ const ray=new THREE.Raycaster(),pt=new THREE.Vector2();
 function tap(x,y){pt.set(x/innerWidth*2-1,1-y/innerHeight*2);cam.updateMatrixWorld();ray.setFromCamera(pt,cam);const hit=ray.intersectObject(W,true).find(h=>!(h.object.material==m.cg));if(!hit)return;
  let o=hit.object,a,u;while(o){a??=o.userData.act;u??=o.userData.unit;o=o.parent}
  if(a){tell(a.u);if(a.kind=='door'){const on=a.to?0:1;setU(a.u,on);if(on)face(a.u)}else{a.to=a.to?0:1;dirty=2}return}
- if(u)return tell(u);
+ if(u){tell(u);if(u.doors.length&&!u.doors[0].to){setU(u,1);face(u)}return}
  if(hit.object.material==m.floor||hit.object.material==m.blk){const p=clampP(new V3(hit.point.x,1.58,hit.point.z));flyTo(p,null,1)}}
 function clampP(p){p.x=Math.max(x0+.3,Math.min(4.6,p.x));p.z=Math.max(.95,Math.min(zz-.3,p.z));return p}
 const cv=$('c');let dn=null;
@@ -187,21 +193,39 @@ cv.onpointermove=e=>{if(!dn||dn.id!=e.pointerId)return;const dx=e.clientX-dn.x,d
 cv.onpointerup=e=>{if(dn&&dn.id==e.pointerId){if(!dn.m)tap(e.clientX,e.clientY);dn=null}};cv.onpointercancel=()=>dn=null;
 cv.addEventListener('wheel',e=>{e.preventDefault();if(inside)step(0,-Math.sign(e.deltaY)*.16)},{passive:false});
 addEventListener('keydown',e=>{if(e.target.tagName=='BUTTON'&&e.key==' ')return;if(/^Arrow/.test(e.key))e.preventDefault();key[e.code]=1;dirty=2});addEventListener('keyup',e=>key[e.code]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
-const J=$('joy'),Jd=J.firstElementChild;const jm=e=>{const r=J.getBoundingClientRect();let a=(e.clientX-r.left-r.width/2)/42,b=(e.clientY-r.top-r.height/2)/42;const l=Math.hypot(a,b);if(l>1){a/=l;b/=l}joy.x=a;joy.y=-b;Jd.style.transform=`translate(${a*32}px,${b*32}px)`;dirty=2};J.onpointerdown=e=>{J.setPointerCapture(e.pointerId);jm(e)};J.onpointermove=e=>{if(J.hasPointerCapture(e.pointerId))jm(e)};J.onpointerup=J.onpointercancel=()=>{joy.x=joy.y=0;Jd.style.transform=''};
+const J=$('joy'),Jd=J.firstElementChild;const jm=e=>{const r=J.getBoundingClientRect();let a=(e.clientX-r.left-r.width/2)/34,b=(e.clientY-r.top-r.height/2)/34;const l=Math.hypot(a,b);if(l>1){a/=l;b/=l}joy.x=a;joy.y=-b;Jd.style.transform=`translate(${a*26}px,${b*26}px)`;dirty=2};J.onpointerdown=e=>{J.setPointerCapture(e.pointerId);jm(e)};J.onpointermove=e=>{if(J.hasPointerCapture(e.pointerId))jm(e)};J.onpointerup=J.onpointercancel=()=>{joy.x=joy.y=0;Jd.style.transform=''};
 function step(r,f){fly=null;pos.x+=Math.cos(yaw)*r-Math.sin(yaw)*f;pos.z+=-Math.sin(yaw)*r-Math.cos(yaw)*f;clampP(pos);dirty=2}
 const by=i=>units.find(u=>u.id==i),pic=[new V3(.75,1.6,4.5),new V3(3.35,1.05,.7)];
 [['هەموو ژوورەکە',()=>flyTo(...pic)],['سینک',()=>flyTo(new V3(2.3,1.5,2.9),new V3(2.3,1.15,.3))],['لای قاوە',()=>flyTo(new V3(2.9,1.5,2.05),new V3(5.3,1.2,2.05))],['ڤیترینی گەورە',()=>face(by('A1'))],['گۆشە',()=>face(by('C1'))],['کۆگای بەرز',()=>face(by('B5'))]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;$('top').append(b)});
 $('all').onclick=()=>{units.forEach(u=>setU(u,1));flyTo(...pic)};$('none').onclick=()=>{acts.forEach(a=>a.to=0);dirty=2};
-$('go').onclick=()=>{document.body.classList.add('in');roomDoor.to=1;dirty=2;cv.focus();setTimeout(()=>{flyTo(new V3(1.22,1.6,4.7),new V3(1.6,1.4,1),still?0:2.2);setTimeout(()=>{inside=true;flyTo(...pic,1.8)},still?60:2250)},still?0:650)};
+$('go').onclick=()=>{audio();document.body.classList.add('in');wake();roomDoor.to=1;dirty=2;cv.focus();setTimeout(()=>{flyTo(new V3(1.22,1.6,4.7),new V3(1.6,1.4,1),still?0:2.2);setTimeout(()=>{inside=true;flyTo(...pic,1.8)},still?60:2250)},still?0:650)};
+/* ---------- sound, made in code ---------- */
+let AC=null,out=null,son=true;
+function audio(){if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=new A();out=AC.createDynamicsCompressor();out.connect(AC.destination)}if(AC.state!='running')AC.resume().catch(()=>{})}
+const nb=new WeakMap();function noise(c){if(!nb.has(c)){const b=c.createBuffer(1,c.sampleRate*1.2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;nb.set(c,b)}return nb.get(c)}
+function hiss(c,o,t,type,f0,f1,q,v,at,len){const n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=noise(c);n.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0004,t+len);n.connect(f).connect(g).connect(o);n.start(t,Math.random());n.stop(t+len+.02)}
+function tone(c,o,t,f0,f1,v,len){const n=c.createOscillator(),g=c.createGain();n.frequency.setValueAtTime(f0,t);n.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0004,t+len);n.connect(g).connect(o);n.start(t);n.stop(t+len+.02)}
+function sfx(c,o,k,ev,v=1){const t=c.currentTime+.005,big=k=='room'?1.5:1;
+ if(k=='drawer'){if(ev!='shut'){hiss(c,o,t,'bandpass',ev=='open'?420:760,ev=='open'?820:380,1.1,.34*v,.12,.72);hiss(c,o,t,'highpass',3200,2600,.5,.022*v,.2,.6);if(ev=='open')tone(c,o,t+.66,170,95,.2*v,.1)}else{tone(c,o,t,150,62,.55*v,.15);hiss(c,o,t,'lowpass',1300,300,.6,.4*v,.003,.09)}}
+ else if(ev=='open'){hiss(c,o,t,'bandpass',2100,1300,1.4,.4*v,.002,.035);tone(c,o,t,230,120,.24*v*big,.07);hiss(c,o,t+.03,'lowpass',260,620,.7,.2*v*big,.2,.62)}
+ else if(ev=='close')hiss(c,o,t,'lowpass',560,240,.7,.17*v*big,.3,.8);
+ else{tone(c,o,t,135/big,52,.75*v,.17*big);hiss(c,o,t,'lowpass',1700,260,.7,.5*v,.002,.08);hiss(c,o,t+.045,'bandpass',1800,1200,1.5,.14*v,.002,.03)}
+ if(k=='glass'&&ev!='close')for(const[f,a]of[[2350,.035],[3720,.022],[5480,.012]])tone(c,o,t+(ev=='open'?.02:0),f*(.98+Math.random()*.04),f*.995,a*v,.34)}
+let sent={};function sound(a,ev){if(!son||!AC)return;const k=a==roomDoor?'room':a.kind=='drawer'?'drawer':a.u.lit?'glass':'door',id=k+ev,n=performance.now();if(n-(sent[id]||-999)<70)return;sent[id]=n;let v=.8;if(a.g){const d=a.g.getWorldPosition(new V3()).distanceTo(pos);v=Math.max(.3,Math.min(.9,1.5/Math.max(1.4,d)))}sfx(AC,out,k,ev,v)}
+$('snd').onclick=()=>{son=!son;$('snd').textContent=son?'دەنگ: کراوە':'دەنگ: داخراو';$('snd').setAttribute('aria-pressed',son)};
+/* ---------- controls fade out after a short rest ---------- */
+let hideT=0;const wake=()=>{document.body.classList.remove('quiet');clearTimeout(hideT);hideT=setTimeout(()=>{if(inside&&!joy.x&&!joy.y)document.body.classList.add('quiet');else wake()},3200)};
+for(const e of['pointerdown','keydown','focusin','wheel'])addEventListener(e,wake,{capture:true,passive:true});addEventListener('pointerdown',()=>{if(inside&&son)audio()},true);$('top').addEventListener('scroll',wake,{passive:true});
+addEventListener('pointermove',e=>{if(e.pointerType=='mouse'||J.hasPointerCapture(e.pointerId))wake()},{passive:true});
 let last=performance.now();const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
 function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;let mv=false;
  if(inside){const f=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0)+joy.y,r=(key.KeyD?1:0)-(key.KeyA?1:0)+joy.x*.7,t=(key.ArrowLeft?1:0)-(key.ArrowRight?1:0)-joy.x*.45;if(f||r)step(r*dt*1.7,f*dt*1.7);if(t){fly=null;yaw+=t*dt*1.5;dirty=2}}
  if(fly){fly.k=Math.min(1,fly.k+dt/fly.s);const e=ease(fly.k);pos.lerpVectors(fly.p0,fly.p1,e);yaw=fly.y0+fly.dy*e;pit=fly.q0+fly.dq*e;if(fly.k==1)fly=null;dirty=2}
- for(const a of[...acts,roomDoor])if(a.v!=a.to){const s=dt/(still?.001:.85);a.v=a.to>a.v?Math.min(a.to,a.v+s):Math.max(a.to,a.v-s);const e=ease(a.v);if(a.set)a.set(e);else rd.rotation.y=e*1.6;if(a.kind=='door'&&!a.u.lit&&a.u.glow)a.u.glow.opacity=e*.42;mv=true}
+ for(const a of[...acts,roomDoor])if(a.v!=a.to){if(a.dir!=a.to){a.dir=a.to;sound(a,a.to?'open':'close')}const s=dt/(still?.001:.85);a.v=a.to>a.v?Math.min(a.to,a.v+s):Math.max(a.to,a.v-s);const e=ease(a.v);if(a.set)a.set(e);else rd.rotation.y=e*1.6;if(a.kind=='door'&&!a.u.lit&&a.u.glow)a.u.glow.opacity=e*.42;if(a.v==0&&a.to==0)sound(a,'shut');mv=true}
  if(mv){R.shadowMap.needsUpdate=true;dirty=2}
  if(dirty>0){dirty--;cam.position.copy(pos);cam.rotation.set(pit,yaw,0);R.render(S,cam)}}
 requestAnimationFrame(tick);$('go').disabled=false;$('go').textContent='بچۆ ژوورەوە';
-window.room={units,setU,face,flyTo,acts,V3,R};
+window.room={sfx,units,setU,face,flyTo,acts,V3,R};
 }
 if(!window.THREE)fail();else setTimeout(()=>{try{main()}catch(e){console.error(e);fail()}},30);
 }</script></body></html>
